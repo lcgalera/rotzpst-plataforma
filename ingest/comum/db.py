@@ -12,9 +12,13 @@ MIGRACOES = RAIZ / "db" / "migrations"
 
 
 def url_banco() -> str:
-    url = os.environ.get("DATABASE_URL")
+    url = (os.environ.get("DATABASE_URL") or "").strip()
     if not url:
         raise RuntimeError("Defina DATABASE_URL (ver .env.example).")
+    if not url.startswith(("postgresql://", "postgres://")):
+        raise RuntimeError(
+            "DATABASE_URL precisa começar com postgresql:// (sem 'psql' nem aspas). Ver docs/deploy.md."
+        )
     return url
 
 

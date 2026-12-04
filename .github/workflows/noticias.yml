@@ -27,6 +27,7 @@ jobs:
       - name: Banco configurado?
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::Segredo DATABASE_URL não configurado (ver docs/deploy.md)"; exit 1; fi
+          uv run python -m jobs.banco
       - run: uv run python -m jobs.noticias coletar
       - name: Saúde da ingestão
-        run: uv run python -m jobs.saude
+        run: uv run python -m jobs.saude agencia-brasil

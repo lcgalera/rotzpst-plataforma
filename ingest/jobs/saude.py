@@ -1,6 +1,7 @@
 """Checagem de saúde da ingestão. Sai com código 1 se algo exige atenção (o GitHub avisa a falha por e-mail).
 
-Uso (dentro de ingest/, com DATABASE_URL):  uv run python -m jobs.saude
+Uso (dentro de ingest/, com DATABASE_URL):  uv run python -m jobs.saude [fonte ...]
+Sem argumentos confere todas as fontes de IDADE_MAXIMA; com argumentos, só as indicadas.
 Confere, por fonte, se a última coleta deu certo e não está velha demais, e quantas análises esperam revisão.
 """
 
@@ -17,10 +18,14 @@ from comum.db import conectar
 IDADE_MAXIMA = {"bm-wdi": 10, "fmi-weo": 40, "agencia-brasil": 3}
 
 
-def checar(conn: psycopg.Connection, agora: dt.datetime) -> list[str]:
+def checar(
+    conn: psycopg.Connection, agora: dt.datetime, fontes: list[str] | None = None
+) -> list[str]:
     problemas = []
     with conn.cursor() as cur:
         for fonte, dias in IDADE_MAXIMA.items():
+            if fontes is not None and fonte not in fontes:
+                continue
             cur.execute(
                 """
                 SELECT status, iniciada_em, erro FROM coletas WHERE fonte_id = %s
@@ -51,9 +56,16 @@ def checar(conn: psycopg.Connection, agora: dt.datetime) -> list[str]:
     return problemas
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    desconhecidas = [f for f in argv or [] if f not in IDADE_MAXIMA]
+    if desconhecidas:
+        print(
+            f"Fonte(s) desconhecida(s): {', '.join(desconhecidas)}. "
+            f"Conhecidas: {', '.join(IDADE_MAXIMA)}."
+        )
+        return 2
     with conectar() as conn:
-        problemas = checar(conn, dt.datetime.now(dt.UTC))
+        problemas = checar(conn, dt.datetime.now(dt.UTC), argv or None)
     if problemas:
         print("Atenção:\n- " + "\n- ".join(problemas))
         return 1
@@ -62,4 +74,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

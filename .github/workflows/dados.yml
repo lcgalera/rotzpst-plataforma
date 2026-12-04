@@ -39,6 +39,7 @@ jobs:
       - name: Banco configurado?
         run: |
           if [ -z "$DATABASE_URL" ]; then echo "::error::Segredo DATABASE_URL não configurado (ver docs/deploy.md)"; exit 1; fi
+          uv run python -m jobs.banco
       - name: Carga de indicadores
         run: |
           if [ "${{ github.event.schedule }}" = "41 8 2 * *" ] || [ "${{ inputs.com_fmi }}" = "true" ]; then
@@ -50,4 +51,4 @@ jobs:
         if: ${{ inputs.importar_publicacao }}
         run: uv run python -m jobs.publicacao importar
       - name: Saúde da ingestão
-        run: uv run python -m jobs.saude
+        run: uv run python -m jobs.saude bm-wdi fmi-weo
